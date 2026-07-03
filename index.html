@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Los Cuatro Humores — Test de temperamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #e8dcc0;
+    --paper-dark: #ddcda6;
+    --ink: #241d15;
+    --ink-soft: #5a4f3c;
+    --rule: rgba(36,29,21,0.28);
+
+    --fire: #b23a24;      /* colérico */
+    --fire-soft: #d9b8ac;
+    --blood: #a23a52;     /* sanguíneo */
+    --blood-soft: #ddb9c4;
+    --phlegm: #3f6a82;    /* flemático */
+    --phlegm-soft: #b9cdd6;
+    --melan: #3c3252;     /* melancólico */
+    --melan-soft: #c6c0d4;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(36,29,21,0.10), transparent 60%),
+      radial-gradient(ellipse at 90% 110%, rgba(36,29,21,0.10), transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'EB Garamond', serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(36,29,21,0.025) 0px, rgba(36,29,21,0.025) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    mix-blend-mode:multiply;
+    z-index:0;
+  }
+
+  .stage{
+    position:relative;
+    z-index:1;
+    max-width:760px;
+    margin:0 auto;
+    padding:56px 24px 90px;
+  }
+
+  h1,h2,h3{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:700;
+    letter-spacing:0.01em;
+    margin:0;
+  }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- Header / wheel ---------- */
+  .masthead{
+    text-align:center;
+    margin-bottom:36px;
+  }
+  .masthead h1{
+    font-size:clamp(34px, 6vw, 54px);
+    line-height:1.05;
+    margin-top:10px;
+  }
+  .masthead .sub{
+    font-style:italic;
+    color:var(--ink-soft);
+    margin-top:10px;
+    font-size:18px;
+  }
+  .rule{
+    width:100%;
+    height:1px;
+    background:var(--rule);
+    margin:28px 0;
+  }
+  .rule.thick{ height:2px; }
+
+  .wheel-wrap{
+    display:flex;
+    justify-content:center;
+    margin:34px 0 8px;
+  }
+
+  /* ---------- Cards / panels ---------- */
+  .panel{
+    background:var(--paper-dark);
+    border:1px solid var(--rule);
+    padding:36px;
+  }
+  @media (max-width:600px){ .panel{ padding:24px 18px; } }
+
+  .lede{
+    font-size:19px;
+    line-height:1.65;
+  }
+  .lede + .lede{ margin-top:14px; }
+
+  .note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    line-height:1.7;
+    color:var(--ink-soft);
+    border-left:2px solid var(--rule);
+    padding-left:14px;
+    margin-top:24px;
+  }
+
+  button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border:1px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    padding:14px 26px;
+    transition:background .18s ease, color .18s ease;
+  }
+  button:hover{ background:var(--ink); color:var(--paper); }
+  button:focus-visible{ outline:2px solid var(--fire); outline-offset:3px; }
+  button.primary{ background:var(--ink); color:var(--paper); }
+  button.primary:hover{ background:var(--fire); border-color:var(--fire); color:var(--paper); }
+
+  .cta-row{ margin-top:32px; display:flex; justify-content:center; gap:14px; }
+
+  /* ---------- Quiz ---------- */
+  .progress-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:26px;
+  }
+  .progress-track{
+    flex:1;
+    height:2px;
+    background:var(--rule);
+    position:relative;
+  }
+  .progress-fill{
+    position:absolute; left:0; top:0; bottom:0;
+    background:var(--ink);
+    transition:width .4s ease;
+  }
+  .progress-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+
+  .q-number{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    letter-spacing:0.1em;
+  }
+  .q-text{
+    font-family:'Cormorant Garamond', serif;
+    font-weight:600;
+    font-size:clamp(22px,3.6vw,28px);
+    line-height:1.28;
+    margin:10px 0 26px;
+  }
+
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .option{
+    text-align:left;
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    background:var(--paper);
+    border:1px solid var(--rule);
+    padding:16px 18px;
+    font-family:'EB Garamond', serif;
+    font-size:17px;
+    color:var(--ink);
+    text-transform:none;
+    letter-spacing:normal;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .option:hover{ border-color:var(--ink); background:#f1e7cf; }
+  .option:active{ transform:scale(0.997); }
+  .option .letter{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    flex-shrink:0;
+  }
+
+  /* ---------- Result ---------- */
+  .result-badge{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .result-title{
+    font-size:clamp(38px,7vw,64px);
+    margin:8px 0 4px;
+    line-height:1;
+  }
+  .result-latin{
+    font-style:italic;
+    color:var(--ink-soft);
+    font-size:18px;
+  }
+
+  .bars{
+    margin:34px 0 8px;
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .bar-row{ display:grid; grid-template-columns:120px 1fr 46px; align-items:center; gap:14px; }
+  .bar-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px; letter-spacing:0.04em;
+  }
+  .bar-track{ height:10px; background:var(--paper); border:1px solid var(--rule); position:relative; }
+  .bar-fill{ position:absolute; inset:0; width:0%; transition:width 1s cubic-bezier(.2,.7,.2,1); }
+  .bar-pct{ font-family:'IBM Plex Mono', monospace; font-size:12px; text-align:right; color:var(--ink-soft); }
+
+  .desc-block{ margin-top:30px; }
+  .desc-block p{ font-size:18px; line-height:1.7; }
+  .desc-block p + p{ margin-top:14px; }
+
+  .trait-list{
+    margin-top:22px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px 24px;
+  }
+  @media (max-width:520px){ .trait-list{ grid-template-columns:1fr; } }
+  .trait{
+    font-size:15.5px;
+    padding-left:16px;
+    position:relative;
+  }
+  .trait::before{
+    content:"—";
+    position:absolute; left:0; color:var(--ink-soft);
+  }
+
+  footer{
+    text-align:center;
+    margin-top:60px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:0.05em;
+  }
+
+  .hidden{ display:none !important; }
+
+  .sr-only{
+    position:absolute; width:1px; height:1px;
+    padding:0; margin:-1px; overflow:hidden;
+    clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- ============ INTRO ============ -->
+  <section id="screen-intro">
+    <div class="masthead">
+      <div class="eyebrow">Un instrumento antiguo, no un diagnóstico</div>
+      <h1>De los Cuatro<br>Humores</h1>
+      <div class="sub">Colérico · Sanguíneo · Flemático · Melancólico</div>
+    </div>
+
+    <div class="wheel-wrap">
+      <svg id="wheel" width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Rueda de los cuatro temperamentos">
+        <g transform="translate(130,130)">
+          <circle r="118" fill="none" stroke="var(--ink)" stroke-width="1" opacity="0.35"></circle>
+          <circle r="86" fill="none" stroke="var(--ink)" stroke-width="1" opacity="0.35"></circle>
+          <!-- quadrants -->
+          <path d="M0,0 L0,-118 A118,118 0 0,1 118,0 Z" fill="var(--fire)" opacity="0.16" class="quad" data-q="C"></path>
+          <path d="M0,0 L118,0 A118,118 0 0,1 0,118 Z" fill="var(--blood)" opacity="0.16" class="quad" data-q="S"></path>
+          <path d="M0,0 L0,118 A118,118 0 0,1 -118,0 Z" fill="var(--phlegm)" opacity="0.16" class="quad" data-q="F"></path>
+          <path d="M0,0 L-118,0 A118,118 0 0,1 0,-118 Z" fill="var(--melan)" opacity="0.16" class="quad" data-q="M"></path>
+          <line x1="-118" y1="0" x2="118" y2="0" stroke="var(--ink)" stroke-width="1" opacity="0.35"></line>
+          <line x1="0" y1="-118" x2="0" y2="118" stroke="var(--ink)" stroke-width="1" opacity="0.35"></line>
+          <!-- symbols -->
+          <text x="52" y="-52" font-family="IBM Plex Mono" font-size="11" fill="var(--ink)" text-anchor="middle">fuego</text>
+          <text x="52" y="52" font-family="IBM Plex Mono" font-size="11" fill="var(--ink)" text-anchor="middle">sangre</text>
+          <text x="-52" y="52" font-family="IBM Plex Mono" font-size="11" fill="var(--ink)" text-anchor="middle">flema</text>
+          <text x="-52" y="-52" font-family="IBM Plex Mono" font-size="11" fill="var(--ink)" text-anchor="middle">bilis negra</text>
+          <!-- needle -->
+          <g id="needle" transform="rotate(0)">
+            <line x1="0" y1="0" x2="0" y2="-100" stroke="var(--ink)" stroke-width="2"></line>
+            <circle r="5" fill="var(--ink)"></circle>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="panel">
+      <p class="lede">Mucho antes de la psicología moderna, Hipócrates y luego Galeno describieron cuatro biotipos —cuatro maneras de estar hecho— según el humor que domina en el cuerpo: la bilis amarilla, la sangre, la flema y la bilis negra.</p>
+      <p class="lede">Este test de 16 preguntas ubica hacia cuál de los cuatro te inclinas hoy, y en qué proporción conviven los otros tres en ti. Nadie es un tipo puro.</p>
+      <p class="note">Esto es un marco de autoconocimiento de tradición clásica, pensado para reflexionar — no es una evaluación clínica ni un instrumento validado científicamente. No sustituye una consulta psicológica o médica.</p>
+    </div>
+
+    <div class="cta-row">
+      <button class="primary" onclick="startQuiz()">Comenzar el test</button>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="screen-quiz" class="hidden">
+    <div class="progress-row">
+      <span class="progress-count" id="progress-count">01 / 16</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="q-number" id="q-number">PREGUNTA 01</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="q-options"></div>
+    </div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="screen-result" class="hidden">
+    <div class="result-badge">Resultado · Tu temperamento dominante</div>
+    <h2 class="result-title" id="result-title">—</h2>
+    <div class="result-latin" id="result-latin">—</div>
+
+    <div class="rule thick"></div>
+
+    <div class="bars" id="bars"></div>
+
+    <div class="rule"></div>
+
+    <div class="desc-block" id="desc-block"></div>
+
+    <div class="cta-row">
+      <button onclick="restartQuiz()">Repetir el test</button>
+    </div>
+
+    <p class="note" style="margin-top:34px; text-align:center; border:none; padding-left:0;">
+      Recuerda: este resultado describe una tendencia, no una etiqueta fija. Somos mezcla, y el propio Hipócrates sostenía que casi nadie es un solo tipo puro.
+    </p>
+  </section>
+
+  <footer>Los Cuatro Humores · basado en la tradición hipocrático-galénica</footer>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const TYPES = {
+  C: {
+    key:'C', name:'Colérico', latin:'Bilis amarilla · caliente y seco', color:'var(--fire)',
+    angle:45,
+    desc:[
+      "Eres de fuego: decides rápido, hablas claro y avanzas antes de que otros terminen de pensarlo. La bilis amarilla te da una energía caliente y directa — ambición, liderazgo natural y una alergia profunda a la lentitud ajena.",
+      "Tu punto ciego es la impaciencia: puedes pasar por encima de las personas cuando el objetivo importa más que el proceso. Aprender a bajar la intensidad sin apagar el fuego es tu trabajo de vida."
+    ],
+    traits:["Decisivo y directo","Orientado a metas","Poca tolerancia a la lentitud","Líder natural","Se irrita con facilidad","Competitivo"]
+  },
+  S: {
+    key:'S', name:'Sanguíneo', latin:'Sangre · cálido y húmedo', color:'var(--blood)',
+    angle:135,
+    desc:[
+      "Eres de sangre: sociable, entusiasta, te alimentas del contacto con otros y contagias ánimo con facilidad. Vives en el presente y encuentras el lado luminoso incluso en lo difícil.",
+      "Tu punto ciego es la constancia: te cuesta sostener el foco cuando la novedad se acaba. El reto no es tener menos entusiasmo, sino aprender a terminar lo que empiezas con esa misma chispa."
+    ],
+    traits:["Extrovertido y expresivo","Optimista","Se aburre con facilidad","Buen comunicador","Impulsivo","Vive el presente"]
+  },
+  F: {
+    key:'F', name:'Flemático', latin:'Flema · frío y húmedo', color:'var(--phlegm)',
+    angle:225,
+    desc:[
+      "Eres de agua: calmado, estable, el que no se altera cuando todo alrededor sí lo hace. La flema te da paciencia, capacidad de escucha y una diplomacia que evita conflictos innecesarios.",
+      "Tu punto ciego es la inercia: por evitar el conflicto, a veces evitas también decidir. El trabajo no es volverte más intenso, sino animarte a tomar postura cuando realmente importa."
+    ],
+    traits:["Calmado y estable","Diplomático","Evita el conflicto","Buen oyente","Le cuesta decidir","Confiable"]
+  },
+  M: {
+    key:'M', name:'Melancólico', latin:'Bilis negra · frío y seco', color:'var(--melan)',
+    angle:315,
+    desc:[
+      "Eres de tierra: profundo, analítico, con una vida interior más rica que lo que muestras hacia afuera. Es el biotipo que suele producir artistas y pensadores — vives buena parte del tiempo dentro de tu propia cabeza.",
+      "Tu punto ciego es la autoexigencia: el perfeccionismo puede volverse autocrítica, y la introspección puede volverse aislamiento. El trabajo es dejar que lo hecho sea suficiente más seguido."
+    ],
+    traits:["Introspectivo y profundo","Perfeccionista","Sensible al detalle","Creativo/analítico","Propenso a la autocrítica","Leal en lo íntimo"]
+  }
+};
+
+/* Each question: 4 options in order C, S, F, M (shuffled per option but always tagged) */
+const QUESTIONS = [
+  {t:"Alguien te interrumpe justo cuando estás concentrado en algo importante. Tu primera reacción interna es:", o:[
+    ["C","Molestia inmediata: quiero volver a lo mío ya."],
+    ["S","Curiosidad: capaz esto es más interesante que lo que hacía."],
+    ["F","Calma: espero a que termine, no es para tanto."],
+    ["M","Fastidio silencioso: perdí el hilo de mi pensamiento."]
+  ]},
+  {t:"En una reunión de equipo que se está estancando, sueles ser quien:", o:[
+    ["C","Corta la discusión y propone avanzar ya."],
+    ["S","Anima el ambiente con una broma o comentario."],
+    ["F","Escucha a todos antes de opinar."],
+    ["M","Ya tiene un análisis preparado, pero espera el momento justo."]
+  ]},
+  {t:"Un plan de fin de semana se cancela a último momento. Tú:", o:[
+    ["C","Ya estás armando el plan B con enojo de fondo."],
+    ["S","Lo tomas como oportunidad para algo distinto y espontáneo."],
+    ["F","No te afecta demasiado, cualquier plan está bien."],
+    ["M","Te decepciona más de lo que muestras."]
+  ]},
+  {t:"Cuando cometes un error frente a otros, lo que más te cuesta es:", o:[
+    ["C","Aceptar que otro tenía razón."],
+    ["S","Que se quede la incomodidad en el ambiente."],
+    ["F","Que alguien se haya molestado por eso."],
+    ["M","Perdonarte a ti mismo después."]
+  ]},
+  {t:"Tu forma natural de tomar decisiones importantes es:", o:[
+    ["C","Rápido, con el instinto y después ajusto."],
+    ["S","Conversándolo con otros, en voz alta."],
+    ["F","Dejando pasar el tiempo hasta que se aclara sola."],
+    ["M","Analizando todos los escenarios posibles antes de mover ficha."]
+  ]},
+  {t:"En una fiesta o reunión social grande, después de dos horas tú:", o:[
+    ["C","Ya te aburriste si no hay algo productivo que hacer."],
+    ["S","Sigues con energía, quizás organizando el after."],
+    ["F","Estás cómodo en una esquina tranquila con pocas personas."],
+    ["M","Estás pensando en irte a un lugar más silencioso."]
+  ]},
+  {t:"Cuando alguien te da una crítica sobre tu trabajo:", o:[
+    ["C","La procesas rápido y pasas a la acción, sin mucho drama."],
+    ["S","Te afecta el ánimo un rato, pero se te pasa pronto."],
+    ["F","La recibes con calma, sin mucha reacción visible."],
+    ["M","Le das vueltas mucho tiempo después, en privado."]
+  ]},
+  {t:"Tu espacio de trabajo o cuarto ideal es:", o:[
+    ["C","Funcional, sin nada que te distraiga del objetivo."],
+    ["S","Vivo, con estímulos, gente entrando y saliendo."],
+    ["F","Cómodo y ordenado, nada exagerado."],
+    ["M","Estético y cuidado en cada detalle, aunque nadie más lo note."]
+  ]},
+  {t:"Frente a un conflicto con alguien cercano, tu tendencia es:", o:[
+    ["C","Decir las cosas de frente, aunque sea incómodo."],
+    ["S","Hablarlo pronto, casi no soportas el silencio tenso."],
+    ["F","Evitarlo mientras puedas, esperando que se resuelva solo."],
+    ["M","Darle muchas vueltas por dentro antes de decir algo."]
+  ]},
+  {t:"Lo que más te motiva a hacer un buen trabajo es:", o:[
+    ["C","Ganar, lograr el objetivo, ser el mejor."],
+    ["S","El reconocimiento y la conexión con el equipo."],
+    ["F","La estabilidad de saber que todo está en orden."],
+    ["M","Que el resultado sea realmente bueno, según tu propio estándar."]
+  ]},
+  {t:"Cuando estás bajo mucho estrés, lo que más se nota en ti es:", o:[
+    ["C","Te vuelves más brusco o impaciente con los demás."],
+    ["S","Te dispersas, te cuesta enfocarte en una sola cosa."],
+    ["F","Te repliegas y evitas tomar cualquier decisión."],
+    ["M","Te aíslas y todo empieza a pesarte más de lo normal."]
+  ]},
+  {t:"Tu energía física natural, la mayor parte del tiempo, es:", o:[
+    ["C","Alta e intensa, casi siempre en movimiento."],
+    ["S","Alta pero dispersa, saltando de una cosa a otra."],
+    ["F","Baja y pareja, sin grandes altibajos."],
+    ["M","Variable, depende mucho de tu estado interno."]
+  ]},
+  {t:"Al planear un proyecto nuevo, lo primero que haces es:", o:[
+    ["C","Definir el objetivo final y ponerte en marcha."],
+    ["S","Compartirlo con otros para sumar entusiasmo."],
+    ["F","Ver qué recursos ya existen para no complicarte."],
+    ["M","Diseñar el plan completo en detalle antes de empezar."]
+  ]},
+  {t:"La gente que te conoce probablemente diría que eres:", o:[
+    ["C","Intenso y con carácter fuerte."],
+    ["S","Divertido y fácil de tratar."],
+    ["F","Tranquilo y de fiar."],
+    ["M","Profundo, aunque algo reservado."]
+  ]},
+  {t:"Frente a una tarea repetitiva y aburrida:", o:[
+    ["C","La resuelves rápido solo para sacártela de encima."],
+    ["S","Te cuesta muchísimo sostener la atención."],
+    ["F","La haces sin quejarte, con paciencia."],
+    ["M","Buscas la forma de hacerla mejor o más precisa, aunque tome más tiempo."]
+  ]},
+  {t:"Lo que más valoras en una relación cercana es:", o:[
+    ["C","Que la otra persona tenga carácter propio, no que te siga en todo."],
+    ["S","Que haya buena onda, risas, complicidad."],
+    ["F","Que haya calma y pocos conflictos."],
+    ["M","Que haya profundidad real, no superficialidad."]
+  ]}
+];
+
+/* ---------------- STATE ---------------- */
+let current = 0;
+let scores = {C:0,S:0,F:0,M:0};
+
+const screenIntro = document.getElementById('screen-intro');
+const screenQuiz = document.getElementById('screen-quiz');
+const screenResult = document.getElementById('screen-result');
+
+function startQuiz(){
+  current = 0;
+  scores = {C:0,S:0,F:0,M:0};
+  screenIntro.classList.add('hidden');
+  screenResult.classList.add('hidden');
+  screenQuiz.classList.remove('hidden');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[current];
+  document.getElementById('q-number').textContent = 'PREGUNTA ' + String(current+1).padStart(2,'0');
+  document.getElementById('progress-count').textContent = String(current+1).padStart(2,'0') + ' / ' + QUESTIONS.length;
+  document.getElementById('progress-fill').style.width = ((current)/QUESTIONS.length*100) + '%';
+  document.getElementById('q-text').textContent = q.t;
+
+  const wrap = document.getElementById('q-options');
+  wrap.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.o.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = '<span class="letter">' + letters[i] + '</span><span>' + opt[1] + '</span>';
+    btn.onclick = () => answer(opt[0]);
+    wrap.appendChild(btn);
+  });
+}
+
+function answer(typeKey){
+  scores[typeKey]++;
+  current++;
+  if(current >= QUESTIONS.length){
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult(){
+  screenQuiz.classList.add('hidden');
+  screenResult.classList.remove('hidden');
+
+  const total = QUESTIONS.length;
+  const ranked = Object.values(TYPES)
+    .map(t => ({...t, score: scores[t.key], pct: Math.round(scores[t.key]/total*100)}))
+    .sort((a,b) => b.score - a.score);
+
+  const winner = ranked[0];
+
+  document.getElementById('result-title').textContent = winner.name;
+  document.getElementById('result-title').style.color = winner.color;
+  document.getElementById('result-latin').textContent = winner.latin;
+
+  const barsEl = document.getElementById('bars');
+  barsEl.innerHTML = '';
+  ranked.forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <div class="bar-label">${t.name}</div>
+      <div class="bar-track"><div class="bar-fill" style="background:${t.color}"></div></div>
+      <div class="bar-pct">${t.pct}%</div>
+    `;
+    barsEl.appendChild(row);
+    requestAnimationFrame(() => {
+      row.querySelector('.bar-fill').style.width = t.pct + '%';
+    });
+  });
+
+  const descEl = document.getElementById('desc-block');
+  descEl.innerHTML = winner.desc.map(p => `<p>${p}</p>`).join('') +
+    `<div class="trait-list">${winner.traits.map(tr => `<div class="trait">${tr}</div>`).join('')}</div>`;
+
+  const needle = document.getElementById('needle');
+  needle.style.transition = 'transform 1.1s cubic-bezier(.2,.8,.2,1)';
+  needle.setAttribute('transform', `rotate(${winner.angle})`);
+}
+
+function restartQuiz(){
+  screenResult.classList.add('hidden');
+  document.getElementById('needle').setAttribute('transform', 'rotate(0)');
+  startQuiz();
+}
+</script>
+</body>
+</html>
